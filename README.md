@@ -344,7 +344,7 @@ npm run test:e2e
 
 Las rutas de dominio que probaban los tests REST del TP4 ya no están montadas. Los casos vigentes se migraron a pruebas GraphQL donde existe una operación equivalente; las rutas antiguas sin equivalente quedan justificadas en [`docs/referencia/COBERTURA-TESTS-REST.md`](docs/referencia/COBERTURA-TESTS-REST.md). La página principal, el panel, salud y la carga de imágenes conservan pruebas sobre la superficie que sigue activa.
 
-Resultados verificados el 2026-12-11: `npm test` aprobó 23 archivos y 74 tests; `npm run test:seguridad`, 13 archivos y 48 tests; `npm run check:security`, 37/37 controles; `npm run typecheck` y `npm run codegen` terminaron correctamente; `npm run test:e2e` aprobó los 2 recorridos. El detalle de estas verificaciones está en [`tasks.md`](openspec/changes/migrar-api-graphql/tasks.md).
+Resultados verificados el 2026-12-20: `npm test` aprobó 23 archivos y 74 tests, `npm run test:seguridad` aprobó 13 archivos y 48 tests, `npm run check:security` aprobó 37/37 controles, `npm run typecheck` finalizó sin errores y `npm run test:e2e` aprobó los 2 recorridos Playwright. En la verificación previa del 2026-12-11 también había aprobado `npm run codegen`. El detalle de estas verificaciones está en [`tasks.md`](openspec/changes/migrar-api-graphql/tasks.md).
 
 La persistencia de pedidos y reseñas se prueba en `tests/graphql.persistencia.test.ts`. Las specs retrospectivas no demuestran aprobación previa al código. Los pendientes de entrega que dependen del grupo están detallados en [`tasks.md`](openspec/changes/migrar-api-graphql/tasks.md).
 
@@ -356,8 +356,10 @@ La persistencia de pedidos y reseñas se prueba en `tests/graphql.persistencia.t
 - `src/services/`: reglas de negocio y acceso a datos del dominio.
 - `src/public/`: sitio, panel y cola de barra.
 - `tests/`: pruebas GraphQL, de seguridad y E2E.
+- `openspec/`: especificaciones SDD generadas con **OpenSpec** (herramienta elegida por el grupo para todo el TP).
 - `docs/SEGURIDAD-GRAPHQL.md`: controles y reflexiones sobre las fallas 25–32.
-- `docs/REST-VS-GRAPHQL.md`: comparación de la migración; las mediciones de Network con DevTools siguen pendientes.
-- `docs/USO-DE-IA.md`: registro técnico del uso de IA; faltan interacciones verificables y las exportaciones originales de sesiones.
+- `docs/REST-VS-GRAPHQL.md`: comparación de la migración, incluyendo la medición de solicitudes de red en `admin.html` (13 en TP4 vs. 10 en TP final).
+- `docs/sesiones/`: exportaciones de las tres sesiones de IA (especificación SDD, implementación con TDD y seguridad 25–32).
+- `docs/USO-DE-IA.md`: bitácora crítica con seis interacciones verificables extraídas de las sesiones reales.
 
-Para completar la entrega faltan los conteos de Network con DevTools; tres exportaciones originales de sesiones y cinco interacciones de IA verificables; evidencia de PR, revisiones y contribuciones; la carga del enlace en el Google Sheet; la lista oficial o validación de las 24 correcciones TP4; una decisión sobre los reportes sin equivalente SDL; y evidencia primaria de las observaciones manuales de seguridad. El enlace al video requerido por la consigna también sigue sin incorporarse; queda fuera del trabajo documental de esta etapa. Los datos exactos que se necesitan están en [`tasks.md`](openspec/changes/migrar-api-graphql/tasks.md).
+Para completar la entrega faltan evidencia de PR, revisiones y contribuciones; la carga del enlace en el Google Sheet; la lista oficial o validación de las 24 correcciones TP4; y, si se desea conservar aparte, una captura/HAR de Network para `REST-VS-GRAPHQL.md`. El enlace al video requerido por la consigna también sigue sin incorporarse; queda fuera del trabajo documental de esta etapa. Los datos exactos que se necesitan están en [`tasks.md`](openspec/changes/migrar-api-graphql/tasks.md).
