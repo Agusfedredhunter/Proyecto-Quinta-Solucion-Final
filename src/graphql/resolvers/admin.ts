@@ -1,0 +1,133 @@
+import { connect } from 'node:net';
+import { GraphQLError } from 'graphql';
+import { Rol as RolGraphQL, type Resolvers } from '../generated';
+import * as usuarios from '../../services/usuarios.service';
+import * as reportes from '../../services/reportes.service';
+import * as catalogo from '../../services/catalogo.service';
+import { exigirRol } from '../autorizacion';
+import { validarCambioRol, validarContrasena, validarHost, validarLimiteLista, validarNoCambiarPropioRol, validarProducto, validarRangoReporte } from '../validacion';
+
+const rolesDominio: Record<RolGraphQL, 'admin' | 'barista' | 'mozo' | 'cliente'> = {
+  [RolGraphQL.Admin]: 'admin',
+  [RolGraphQL.Barista]: 'barista',
+  [RolGraphQL.Mozo]: 'mozo',
+  [RolGraphQL.Cliente]: 'cliente',
+};
+const hostsPermitidos = new Set(['localhost', '127.0.0.1', 'proveedor.origen.com']);
+
+export interface ServiciosAdminGraphQL {
+  usuarios: Pick<typeof usuarios, 'listar' | 'actualizar' | 'cambiarPassword'>;
+  reportes: Pick<typeof reportes, 'reportePorOrigen'>;
+  catalogo: Pick<typeof catalogo, 'crear' | 'obtener' | 'actualizar' | 'eliminar'>;
+  comprobarConexion: (host: string) => Promise<boolean>;
+}
+
+const serviciosPorDefecto: ServiciosAdminGraphQL = {
+  usuarios,
+  reportes,
+  catalogo,
+  comprobarConexion,
+};
+
+export function crearResolversAdmin(servicios: ServiciosAdminGraphQL = serviciosPorDefecto): {
+  Query: NonNullable<Resolvers['Query']>;
+  Mutation: NonNullable<Resolvers['Mutation']>;
+} {
+  const Query: NonNullable<Resolvers['Query']> = {
+    usuarios: (_parent, { limit }, contexto) => {
+      exigirRol(contexto, ['admin']);
+      return servicios.usuarios.listar(validarLimiteLista(limit));
+    },
+    reportePorOrigen: (_parent, args, contexto) => {
+      exigirRol(contexto, ['admin']);
+      const rango = validarRangoReporte(args);
+      return servicios.reportes.reportePorOrigen(rango.desde ?? null, rango.hasta ?? null);
+    },
+  };
+
+  const Mutation: NonNullable<Resolvers['Mutation']> = {
+    cambiarRol: async (_parent, args, contexto) => {
+      const usuarioActual = exigirRol(contexto, ['admin']);
+      const entrada = validarCambioRol(args);
+      validarNoCambiarPropioRol(usuarioActual.id, entrada.usuarioId);
+      const usuario = await servicios.usuarios.actualizar(entrada.usuarioId, { rol: rolesDominio[entrada.rol] });
+      if (!usuario) throw new GraphQLError('Usuario no encontrado.', { extensions: { code: 'NOT_FOUND' } });
+      return usuario;
+    },
+    probarConexion: async (_parent, args, contexto) => {
+      exigirRol(contexto, ['admin']);
+      const { host } = validarHost(args);
+      if (!hostsPermitidos.has(host)) throw new GraphQLError('Host no permitido.', { extensions: { code: 'BAD_USER_INPUT' } });
+      return servicios.comprobarConexion(host);
+    },
+    crearProducto: async (_parent, { input }, contexto) => {
+      exigirRol(contexto, ['admin']);
+      const datos = convertirEntradaProducto(input);
+      const creado = await servicios.catalogo.crear(datos);
+      const producto = await servicios.catalogo.obtener(creado.id);
+      if (!producto) throw new Error('No se pudo recuperar el producto creado.');
+      return producto;
+    },
+    actualizarProducto: async (_parent, { id, input }, contexto) => {
+      exigirRol(contexto, ['admin']);
+      const idValido = Number(id);
+      if (!Number.isSafeInteger(idValido) || idValido < 1) {
+        throw new GraphQLError('El producto no es válido.', { extensions: { code: 'BAD_USER_INPUT' } });
+      }
+      const actualizado = await servicios.catalogo.actualizar(idValido, convertirEntradaProducto(input));
+      if (!actualizado) throw new GraphQLError('Producto no encontrado.', { extensions: { code: 'NOT_FOUND' } });
+      const producto = await servicios.catalogo.obtener(idValido);
+      if (!producto) throw new GraphQLError('Producto no encontrado.', { extensions: { code: 'NOT_FOUND' } });
+      return producto;
+    },
+    eliminarProducto: async (_parent, { id }, contexto) => {
+      exigirRol(contexto, ['admin']);
+      const idValido = Number(id);
+      if (!Number.isSafeInteger(idValido) || idValido < 1) {
+        throw new GraphQLError('El producto no es válido.', { extensions: { code: 'BAD_USER_INPUT' } });
+      }
+      const eliminado = await servicios.catalogo.eliminar(idValido);
+      if (!eliminado) throw new GraphQLError('Producto no encontrado.', { extensions: { code: 'NOT_FOUND' } });
+      const producto = await servicios.catalogo.obtener(idValido);
+      if (!producto) throw new GraphQLError('Producto no encontrado.', { extensions: { code: 'NOT_FOUND' } });
+      return producto;
+    },
+    cambiarContrasena: async (_parent, args, contexto) => {
+      const usuarioActual = exigirRol(contexto, ['admin', 'barista', 'mozo', 'cliente']);
+      const { nueva } = validarContrasena(args);
+      const usuario = await servicios.usuarios.cambiarPassword(usuarioActual.id, nueva);
+      if (!usuario) throw new GraphQLError('Usuario no encontrado.', { extensions: { code: 'NOT_FOUND' } });
+      return usuario;
+    },
+  };
+
+  return { Query, Mutation };
+}
+
+const resolversAdminPorDefecto = crearResolversAdmin();
+export const queryAdmin = resolversAdminPorDefecto.Query;
+export const adminMutations = resolversAdminPorDefecto.Mutation;
+
+function convertirEntradaProducto(entrada: unknown): Parameters<typeof catalogo.crear>[0] {
+  const producto = validarProducto(entrada);
+  return {
+    nombre: producto.nombre,
+    tipo: producto.tipo === 'EXPRESO' ? 'espresso' : producto.tipo === 'FILTRADO' ? 'filtrado' : 'pasteleria',
+    variedad: producto.origen,
+    tamano: producto.tamanio,
+    gramos: producto.gramosCafe,
+    precio_base: producto.precioBase,
+    precio_por_gramo: producto.precioPorGramo,
+    descripcion: producto.descripcion,
+  };
+}
+
+function comprobarConexion(host: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const socket = connect({ host, port: 443 });
+    socket.setTimeout(1000);
+    socket.once('connect', () => { socket.destroy(); resolve(true); });
+    socket.once('error', () => { socket.destroy(); resolve(false); });
+    socket.once('timeout', () => { socket.destroy(); resolve(false); });
+  });
+}
