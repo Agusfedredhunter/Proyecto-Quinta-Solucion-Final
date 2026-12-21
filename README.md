@@ -363,3 +363,7 @@ La persistencia de pedidos y reseñas se prueba en `tests/graphql.persistencia.t
 - `docs/USO-DE-IA.md`: bitácora crítica con seis interacciones verificables extraídas de las sesiones reales.
 
 Para completar la entrega faltan evidencia de PR, revisiones y contribuciones; la carga del enlace en el Google Sheet; la lista oficial o validación de las 24 correcciones TP4; y, si se desea conservar aparte, una captura/HAR de Network para `REST-VS-GRAPHQL.md`. El enlace al video requerido por la consigna también sigue sin incorporarse; queda fuera del trabajo documental de esta etapa. Los datos exactos que se necesitan están en [`tasks.md`](openspec/changes/migrar-api-graphql/tasks.md).
+
+## Video de demostración
+
+- [Video del proyecto (Google Drive)](https://drive.google.com/drive/folders/126BJz2APCrIyXPE1DuIwt94LV5A5gVPy?usp=sharing)
