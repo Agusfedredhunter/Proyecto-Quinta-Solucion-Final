@@ -9,7 +9,7 @@
     "dev": "node --import tsx --watch src/server.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --config vitest.config.ts",
-    "test:seguridad": "vitest run --config vitest.config.ts tests/graphql.seguridad.test.ts tests/graphql.seguridad-http.test.ts tests/graphql.produccion.test.ts tests/graphql.campo-sensible.test.ts tests/graphql.limiter.test.ts tests/graphql.autorizacion.test.ts tests/graphql.login.test.ts tests/graphql.paginas.test.ts tests/graphql.admin.test.ts tests/graphql.fixtures.test.ts tests/graphql.persistencia.test.ts",
+    "test:seguridad": "vitest run --config vitest.config.ts tests/graphql.seguridad.test.ts tests/graphql.seguridad-http.test.ts tests/graphql.sesion-http.test.ts tests/graphql.produccion.test.ts tests/graphql.campo-sensible.test.ts tests/graphql.limiter.test.ts tests/graphql.autorizacion.test.ts tests/graphql.login.test.ts tests/graphql.paginas.test.ts tests/graphql.reportes.test.ts tests/graphql.admin.test.ts tests/graphql.fixtures.test.ts tests/graphql.persistencia.test.ts",
     "test:e2e": "playwright test --config=playwright.config.ts",
     "test:todo": "vitest run --config vitest.config.ts",
     "check:security": "node --import tsx scripts/check-security.ts",
